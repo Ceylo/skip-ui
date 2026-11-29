@@ -732,6 +732,7 @@ public struct Image : View, Renderable, Equatable {
         case "lock.shield": return "Icons.Outlined.Security"
         case "paperplane": return "Icons.Outlined.Send" //􀈟
         case "gearshape": return "Icons.Outlined.Settings" //􀣋
+        case "network.slash": return "Icons.Outlined.PublicOff"
         case "square.and.arrow.up": return "Icons.Outlined.Share" //􀈂
         case "tag": return "Icons.Outlined.Sell"
         case "cart": return "Icons.Outlined.ShoppingCart" //􀍩
@@ -843,6 +844,7 @@ public struct Image : View, Renderable, Equatable {
         case "Icons.Outlined.QrCodeScanner": return Icons.Outlined.QrCodeScanner
         case "Icons.Outlined.Refresh": return Icons.Outlined.Refresh
         case "Icons.Outlined.RemoveCircleOutline": return Icons.Outlined.RemoveCircleOutline
+        case "Icons.Outlined.PublicOff": return Icons.Outlined.PublicOff
         case "Icons.Outlined.Reply": return Icons.Outlined.Reply // Compose 1.6 TODO: Icons.AutoMirrored.Outlined.Reply
         case "Icons.Outlined.SaveAlt": return Icons.Outlined.SaveAlt
         case "Icons.Outlined.Schedule": return Icons.Outlined.Schedule
