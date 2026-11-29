@@ -673,6 +673,9 @@ public struct Image : View, Renderable, Equatable {
         case "arrowtriangle.down.fill": return "Icons.Outlined.ArrowDropDown" //􀄥
         case "arrow.forward": return "Icons.Outlined.ArrowForward" //􀰑
         case "arrow.up": return "Icons.Outlined.ArrowUpward" //􀄨
+        case "nosign": return "Icons.Outlined.Block"
+        case "photo.badge.exclamationmark": return "Icons.Outlined.BrokenImage"
+        case "exclamationmark.icloud": return "Icons.Outlined.CloudOff"
         case "arrowshape.turn.up.left": return "Icons.Outlined.Reply" //􀉌
         case "archivebox": return "Icons.Outlined.Archive"
         case "book": return "Icons.Outlined.MenuBook" //􀉚
@@ -724,7 +727,9 @@ public struct Image : View, Renderable, Equatable {
         case "arrow.clockwise": return "Icons.Outlined.Refresh" //􀅈
         case "minus.circle": return "Icons.Outlined.RemoveCircleOutline"
         case "square.and.arrow.down": return "Icons.Outlined.SaveAlt" //􀈄
+        case "clock.badge.exclamationmark": return "Icons.Outlined.Schedule"
         case "magnifyingglass": return "Icons.Outlined.Search" //􀊫
+        case "lock.shield": return "Icons.Outlined.Security"
         case "paperplane": return "Icons.Outlined.Send" //􀈟
         case "gearshape": return "Icons.Outlined.Settings" //􀣋
         case "square.and.arrow.up": return "Icons.Outlined.Share" //􀈂
@@ -736,6 +741,7 @@ public struct Image : View, Renderable, Equatable {
         case "hand.thumbsup": return "Icons.Outlined.ThumbUp" //􀉿
         case "slider.horizontal.3": return "Icons.Outlined.Tune"
         case "exclamationmark.triangle": return "Icons.Outlined.Warning" //􀇿
+        case "wifi.slash": return "Icons.Outlined.WifiOff"
 
         case "person.crop.square.fill": return "Icons.Filled.AccountBox" //􀉺
         case "person.crop.circle.fill": return "Icons.Filled.AccountCircle" //􀉮
@@ -786,7 +792,10 @@ public struct Image : View, Renderable, Equatable {
         case "Icons.Outlined.Archive": return Icons.Outlined.Archive
         case "Icons.Outlined.Badge": return Icons.Outlined.Badge
         case "Icons.Outlined.BarChart": return Icons.Outlined.BarChart
+        case "Icons.Outlined.Block": return Icons.Outlined.Block
         case "Icons.Outlined.BookmarkBorder": return Icons.Outlined.BookmarkBorder
+        case "Icons.Outlined.BrokenImage": return Icons.Outlined.BrokenImage
+        case "Icons.Outlined.CloudOff": return Icons.Outlined.CloudOff
         case "Icons.Outlined.MenuBook": return Icons.Outlined.MenuBook // Compose 1.6 TODO: Icons.AutoMirrored.Outlined.MenuBook
         case "Icons.Outlined.Build": return Icons.Outlined.Build
         case "Icons.Outlined.Call": return Icons.Outlined.Call
@@ -836,7 +845,9 @@ public struct Image : View, Renderable, Equatable {
         case "Icons.Outlined.RemoveCircleOutline": return Icons.Outlined.RemoveCircleOutline
         case "Icons.Outlined.Reply": return Icons.Outlined.Reply // Compose 1.6 TODO: Icons.AutoMirrored.Outlined.Reply
         case "Icons.Outlined.SaveAlt": return Icons.Outlined.SaveAlt
+        case "Icons.Outlined.Schedule": return Icons.Outlined.Schedule
         case "Icons.Outlined.Search": return Icons.Outlined.Search
+        case "Icons.Outlined.Security": return Icons.Outlined.Security
         case "Icons.Outlined.Send": return Icons.Outlined.Send // Compose 1.6 TODO: Icons.AutoMirrored.Outlined.Send
         case "Icons.Outlined.Sell": return Icons.Outlined.Sell
         case "Icons.Outlined.Settings": return Icons.Outlined.Settings
@@ -847,6 +858,7 @@ public struct Image : View, Renderable, Equatable {
         case "Icons.Outlined.ThumbUp": return Icons.Outlined.ThumbUp
         case "Icons.Outlined.Tune": return Icons.Outlined.Tune
         case "Icons.Outlined.Warning": return Icons.Outlined.Warning
+        case "Icons.Outlined.WifiOff": return Icons.Outlined.WifiOff
 
         case "Icons.Filled.AccountBox": return Icons.Filled.AccountBox
         case "Icons.Filled.AccountCircle": return Icons.Filled.AccountCircle
