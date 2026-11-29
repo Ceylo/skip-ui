@@ -3,6 +3,8 @@
 import Foundation
 #if SKIP
 import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.text.selection.DisableSelection
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -1221,9 +1223,23 @@ extension View {
         return self
     }
 
-    @available(*, unavailable)
-    public func textSelection(_ selectability: TextSelectability) -> some View {
+    public func textSelection(_ selectability: TextSelectability) -> any View {
+        #if SKIP
+        return ModifiedContent(content: self, modifier: RenderModifier { renderable, context in
+            if selectability == .enabled {
+                SelectionContainer { renderable.Render(context: context) }
+            } else {
+                DisableSelection { renderable.Render(context: context) }
+            }
+        })
+        #else
         return self
+        #endif
+    }
+
+    // SKIP @bridge
+    public func textSelection(bridgedAllowsSelection: Bool) -> any View {
+        return textSelection(bridgedAllowsSelection ? .enabled : .disabled)
     }
 
     // SKIP @bridge

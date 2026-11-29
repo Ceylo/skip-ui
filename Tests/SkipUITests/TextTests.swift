@@ -155,6 +155,28 @@ final class TextTests: XCSnapshotTestCase {
         #endif
     }
 
+    func testSelectableTextKeepsItsSize() throws {
+        let size = try render(view: Text("X").font(.body).textSelection(.enabled)).size
+        #if SKIP
+        XCTAssertEqual(size.height, 19.0)
+        #elseif os(iOS)
+        XCTAssertEqual(size.height, 21.0)
+        #elseif os(macOS)
+        XCTAssertEqual(size.height, 16.0)
+        #endif
+    }
+
+    func testUnselectableTextKeepsItsSize() throws {
+        let size = try render(view: Text("X").font(.body).textSelection(.disabled)).size
+        #if SKIP
+        XCTAssertEqual(size.height, 19.0)
+        #elseif os(iOS)
+        XCTAssertEqual(size.height, 21.0)
+        #elseif os(macOS)
+        XCTAssertEqual(size.height, 16.0)
+        #endif
+    }
+
     func testDrawTextMonospacedFont() throws {
         // disabled until we can update to compose-bom 2024 or later, since this rendering changed
         if isAndroid {
