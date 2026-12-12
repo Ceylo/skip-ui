@@ -726,6 +726,7 @@ public struct Image : View, Renderable, Equatable {
         case "camera.viewfinder": return "Icons.Outlined.QrCodeScanner"
         case "arrow.clockwise.circle": return "Icons.Outlined.Refresh" //􀚁
         case "arrow.clockwise": return "Icons.Outlined.Refresh" //􀅈
+        case "arrow.trianglehead.clockwise.rotate.90": return "Icons.Outlined.Refresh"
         case "minus.circle": return "Icons.Outlined.RemoveCircleOutline"
         case "square.and.arrow.down": return "Icons.Outlined.SaveAlt" //􀈄
         case "clock.badge.exclamationmark": return "Icons.Outlined.Schedule"
