@@ -249,6 +249,7 @@ public struct ToolbarItemPlacement: RawRepresentable, Equatable {
     public static let subtitle = ToolbarItemPlacement(rawValue: 17) // For bridging
     @available(*, unavailable)
     public static let largeSubtitle = ToolbarItemPlacement(rawValue: 18) // For bridging
+    public static let topBarPinnedTrailing = ToolbarItemPlacement(rawValue: 19) // For bridging
 }
 
 public enum ToolbarPlacement: Int, Equatable {
@@ -290,7 +291,9 @@ public struct ToolbarDefaultItemKind : RawRepresentable {
     }
 
     public static let sidebarToggle = ToolbarDefaultItemKind(rawValue: 1) // For bridging
+    @available(*, unavailable)
     public static let title = ToolbarDefaultItemKind(rawValue: 2) // For bridging
+    @available(*, unavailable)
     public static let search = ToolbarDefaultItemKind(rawValue: 3) // For bridging
 }
 
@@ -314,6 +317,11 @@ extension View {
         #else
         return self
         #endif
+    }
+
+    /// A no-op: SkipUI never adds a sidebar toggle, the only kind available.
+    public func toolbar(removing defaultItemKind: ToolbarDefaultItemKind?) -> any View {
+        return self
     }
 
     public func toolbar(_ visibility: Visibility) -> any View {
@@ -631,6 +639,7 @@ struct ToolbarItems {
         let leading: kotlin.collections.MutableList<Renderable> = mutableListOf()
         let trailing: kotlin.collections.MutableList<Renderable> = mutableListOf()
         let primaryActions: kotlin.collections.MutableList<Renderable> = mutableListOf()
+        let pinnedTrailing: kotlin.collections.MutableList<Renderable> = mutableListOf()
         var principal: Renderable? = nil
         let bottom: kotlin.collections.MutableList<Renderable> = mutableListOf()
         for view in content {
@@ -649,6 +658,8 @@ struct ToolbarItems {
                         bottom.add(renderable)
                     case .primaryAction:
                         primaryActions.add(renderable)
+                    case .topBarPinnedTrailing:
+                        pinnedTrailing.add(renderable)
                     default:
                         trailing.add(Self.topBarItem(renderable))
                     }
@@ -656,6 +667,7 @@ struct ToolbarItems {
             }
         }
         trailing.addAll(primaryActions)
+        trailing.addAll(pinnedTrailing)
         // SwiftUI inserts a spacer before the last bottom item
         if bottom.size > 1 && !bottom.any({
             let stripped = $0.strip()

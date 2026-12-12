@@ -280,8 +280,47 @@ final class SkipUITests: SkipUITestCase {
             // Disabled custom-styled button doesn't fire
             rule.onNodeWithTag("disabled").performClick()
             try check(rule, id: "label", hasText: "Counter: 11")
+
+            let nestedButton = rule.onNodeWithTag("disabled.inherited")
+            nestedButton.assertIsNotEnabled()
+            nestedButton.performClick()
+            try check(rule, id: "label", hasText: "Counter: 11")
+
+            // Two custom styles stacked on one container keep working after the parent recomposes
+            rule.onNodeWithTag("stacked").performClick()
+            try check(rule, id: "label", hasText: "Counter: 1011")
             #endif
         })
+    }
+    func testListRowNestedDisabled() throws {
+        try testUI(view: {
+            ListRowDisabledTestView().accessibilityIdentifier("test-view")
+        }, eval: { rule in
+            try check(rule, id: "label", hasText: "Counter: 0")
+            #if SKIP
+            rule.onNodeWithText("Enabled row").performClick()
+            try check(rule, id: "label", hasText: "Counter: 1")
+
+            // An outer .disabled(false) must not re-enable a row disabled closer to its content
+            rule.onNodeWithText("Disabled row").performClick()
+            try check(rule, id: "label", hasText: "Counter: 1")
+            #endif
+        })
+    }
+    struct ListRowDisabledTestView: View {
+        @State var counter = 0
+        var body: some View {
+            VStack {
+                Text("Counter: \(counter)")
+                    .accessibilityIdentifier("label")
+                List {
+                    Button("Enabled row") { counter += 1 }
+                    Button("Disabled row") { counter += 100 }
+                        .disabled(true)
+                        .disabled(false)
+                }
+            }
+        }
     }
     struct CustomButtonStyleTestView: View {
         @State var counter = 0
@@ -302,6 +341,19 @@ final class SkipUITests: SkipUITestCase {
                     .buttonStyle(TestButtonStyle())
                     .disabled(true)
                     .accessibilityIdentifier("disabled")
+                VStack {
+                    Button("Stacked") { counter += 1000 }
+                        .accessibilityIdentifier("stacked")
+                }
+                .buttonStyle(TestPrimitiveButtonStyle())
+                .buttonStyle(TestButtonStyle())
+                VStack {
+                    Button("Disabled by parent") { counter += 100 }
+                        .buttonStyle(TestButtonStyle())
+                        .disabled(false)
+                        .accessibilityIdentifier("disabled.inherited")
+                }
+                .disabled(true)
             }
         }
     }
@@ -319,6 +371,115 @@ final class SkipUITests: SkipUITestCase {
         func makeBody(configuration: Configuration) -> some View {
             Button(configuration)
                 .padding()
+        }
+    }
+
+    func testToggleStyleConfigurationIsOn() throws {
+        #if !SKIP
+        throw XCTSkip("SwiftUI's ToggleStyleConfiguration has no public initializer")
+        #else
+        var value = false
+        let binding = Binding(get: { value }, set: { value = $0 })
+        let configuration = ToggleStyleConfiguration(label: ToggleStyleConfiguration.Label(content: Text("Label")), isOn: binding)
+
+        // isOn reads and writes through the binding
+        XCTAssertFalse(configuration.isOn)
+        configuration.isOn = true
+        XCTAssertTrue(value)
+        value = false
+        XCTAssertFalse(configuration.isOn)
+
+        // $isOn is the binding itself
+        configuration.$isOn.wrappedValue = true
+        XCTAssertTrue(value)
+        XCTAssertTrue(configuration.isOn)
+        #endif
+    }
+
+    func testCustomToggleStyles() throws {
+        try testUI(view: {
+            CustomToggleStyleTestView().accessibilityIdentifier("test-view")
+        }, eval: { rule in
+            try check(rule, id: "checkbox.state", hasText: "checkbox: false")
+            try check(rule, id: "binding.state", hasText: "binding: false")
+            try check(rule, id: "nested.state", hasText: "nested: false")
+            #if SKIP
+            // A style that reads and toggles `configuration.isOn` as a Bool
+            rule.onAllNodesWithText("unchecked", useUnmergedTree: true).assertCountEquals(2)
+            rule.onNodeWithTag("checkbox").performClick()
+            try check(rule, id: "checkbox.state", hasText: "checkbox: true")
+            rule.onAllNodesWithText("checked", useUnmergedTree: true).assertCountEquals(1)
+            rule.onNodeWithTag("checkbox").performClick()
+            try check(rule, id: "checkbox.state", hasText: "checkbox: false")
+            rule.onAllNodesWithText("checked", useUnmergedTree: true).assertCountEquals(0)
+
+            // A style that passes `configuration.$isOn` on to another toggle
+            rule.onNodeWithTag("binding.switch", useUnmergedTree: true).performClick()
+            try check(rule, id: "binding.state", hasText: "binding: true")
+
+            // Nested styles: the border style's Toggle(configuration) renders in the checkbox style it overrides
+            rule.onNodeWithText("bordered", useUnmergedTree: true).assertExists()
+            rule.onNodeWithText("Nested", useUnmergedTree: true).performClick()
+            try check(rule, id: "nested.state", hasText: "nested: true")
+            rule.onAllNodesWithText("checked", useUnmergedTree: true).assertCountEquals(1)
+            #endif
+        })
+    }
+    struct CustomToggleStyleTestView: View {
+        @State var checkbox = false
+        @State var binding = false
+        @State var nested = false
+        var body: some View {
+            VStack {
+                Text(verbatim: "checkbox: \(checkbox)")
+                    .accessibilityIdentifier("checkbox.state")
+                Text(verbatim: "binding: \(binding)")
+                    .accessibilityIdentifier("binding.state")
+                Text(verbatim: "nested: \(nested)")
+                    .accessibilityIdentifier("nested.state")
+                Toggle("Checkbox", isOn: $checkbox)
+                    .toggleStyle(TestCheckboxToggleStyle())
+                    .accessibilityIdentifier("checkbox")
+                Toggle("Binding", isOn: $binding)
+                    .toggleStyle(TestBindingToggleStyle())
+                VStack {
+                    Toggle("Nested", isOn: $nested)
+                }
+                .toggleStyle(TestBorderToggleStyle())
+                .toggleStyle(TestCheckboxToggleStyle())
+            }
+        }
+    }
+    struct TestCheckboxToggleStyle: ToggleStyle {
+        func makeBody(configuration: Configuration) -> some View {
+            Button {
+                configuration.isOn.toggle()
+            } label: {
+                HStack {
+                    configuration.label
+                    Text(configuration.isOn ? "checked" : "unchecked")
+                }
+            }
+        }
+    }
+    struct TestBindingToggleStyle: ToggleStyle {
+        func makeBody(configuration: Configuration) -> some View {
+            HStack {
+                configuration.label
+                Toggle("Switch", isOn: configuration.$isOn)
+                    .labelsHidden()
+                    .accessibilityIdentifier("binding.switch")
+            }
+        }
+    }
+    struct TestBorderToggleStyle: ToggleStyle {
+        func makeBody(configuration: Configuration) -> some View {
+            HStack {
+                Text("bordered")
+                Toggle(configuration)
+            }
+            .padding()
+            .border(Color.red)
         }
     }
 
@@ -363,7 +524,8 @@ final class SkipUITests: SkipUITestCase {
     // .onLongPressGesture must still fire on a Text whose body contains a
     // markdown link. Before the fix, the link-tap pointerInput in Text
     // consumed the down event so the parent gesture's long-press timer
-    // never started.
+    // never started. The whole label is a link, so the long press lands on
+    // the link itself, and it must not also open the link.
     func testLongPressOnTextWithMarkdownLink() throws {
         try testUI(view: {
             LongPressLinkTestView().accessibilityIdentifier("test-view")
@@ -373,17 +535,44 @@ final class SkipUITests: SkipUITestCase {
             rule.onNodeWithTag("text").performTouchInput { longClick() }
             #endif
             try check(rule, id: "status", hasText: "yes")
+            try check(rule, id: "opened", hasText: "no")
+            try check(rule, id: "tapped", hasText: "no")
+        })
+    }
+    // A tap on a link opens it and also fires the parent's .onTapGesture
+    func testTapOnMarkdownLinkOpensURL() throws {
+        try testUI(view: {
+            LongPressLinkTestView().accessibilityIdentifier("test-view")
+        }, eval: { rule in
+            try check(rule, id: "opened", hasText: "no")
+            #if SKIP
+            rule.onNodeWithTag("text").performTouchInput { click() }
+            #endif
+            try check(rule, id: "opened", hasText: "yes")
+            try check(rule, id: "tapped", hasText: "yes")
+            try check(rule, id: "status", hasText: "no")
         })
     }
     struct LongPressLinkTestView: View {
         @State var pressed = false
+        @State var opened = false
+        @State var tapped = false
         var body: some View {
             VStack {
-                Text("Long press [me](https://skip.tools)")
+                Text("[Long press me](example://long-press)")
+                    .environment(\.openURL, OpenURLAction { _ in
+                        opened = true
+                        return OpenURLAction.Result.handled
+                    })
                     .accessibilityIdentifier("text")
                     .onLongPressGesture { pressed = true }
+                    .onTapGesture { tapped = true }
                 Text(pressed ? "yes" : "no")
                     .accessibilityIdentifier("status")
+                Text(opened ? "yes" : "no")
+                    .accessibilityIdentifier("opened")
+                Text(tapped ? "yes" : "no")
+                    .accessibilityIdentifier("tapped")
             }
         }
     }
