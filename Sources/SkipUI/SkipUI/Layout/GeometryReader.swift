@@ -39,18 +39,20 @@ public struct GeometryReader : View, Renderable {
             geometry.update(size: size, frame: Rect(left: origin.x, top: origin.y, right: origin.x + Float(size.width), bottom: origin.y + Float(size.height)))
         }) {
             BoxWithConstraints(modifier: Modifier.fillMaxSize()) {
+                var proxy: GeometryProxy? = nil
                 if geometry.isPositioned {
                     // Constructing the proxy must not read its frame or safe area. The content decides
                     // which properties it needs, including across the native Swift bridge.
-                    let proxy = GeometryProxy(geometry: geometry, density: LocalDensity.current)
-                    content(proxy).Compose(context.content())
+                    proxy = GeometryProxy(geometry: geometry, density: LocalDensity.current)
                 } else if constraints.hasBoundedWidth && constraints.hasBoundedHeight {
                     // The outer node is `fillSize()` and this box fills it, so bounded constraints
                     // already *are* the final size; only the global origin waits for placement, and
                     // reads (0, 0) until then. Unbounded on either axis (inside a scroll axis) would
                     // report `Constraints.Infinity` as the size, so there we keep waiting.
                     let framePx = Rect(left: Float(0.0), top: Float(0.0), right: Float(constraints.maxWidth), bottom: Float(constraints.maxHeight))
-                    let proxy = GeometryProxy(sizePx: IntSize(constraints.maxWidth, constraints.maxHeight), globalFramePx: framePx, density: LocalDensity.current, safeArea: EnvironmentValues.shared._safeArea)
+                    proxy = GeometryProxy(sizePx: IntSize(constraints.maxWidth, constraints.maxHeight), globalFramePx: framePx, density: LocalDensity.current, safeArea: EnvironmentValues.shared._safeArea)
+                }
+                if let proxy {
                     content(proxy).Compose(context.content())
                 }
             }
