@@ -17,6 +17,7 @@ import androidx.compose.foundation.interaction.FocusInteraction
 import androidx.compose.foundation.interaction.Interaction
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
@@ -43,6 +44,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 
 import androidx.compose.ui.Modifier
@@ -822,6 +824,71 @@ final class SkipUITests: SkipUITestCase {
                     .tabItem {
                         Label("Second", systemImage: "gear")
                     }
+            }
+        }
+    }
+
+    func testListReturnsInPlaceFromItsFirstFrame() throws {
+        #if !SKIP
+        throw XCTSkip("List state restoration is a Compose behavior")
+        #else
+        let isShown = mutableStateOf(true)
+        composeRule.setContent { ComposeUnderStatusBar(isShown: isShown) { ListInPlaceTestView().Compose() } }
+        composeRule.waitForIdle()
+        composeRule.onNode(hasScrollAction()).performScrollToNode(hasText("Row 30"))
+        composeRule.waitForIdle()
+        let expected = composeRule.onNodeWithText("Row 30").fetchSemanticsNode().positionInRoot.y
+
+        composeRule.runOnIdle { isShown.value = false }
+        composeRule.waitForIdle()
+        composeRule.mainClock.autoAdvance = false
+        composeRule.runOnUiThread { isShown.value = true }
+        XCTAssertEqual(listOf(expected), rowTopsPerFrame("Row 30").distinct())
+        #endif
+    }
+
+    #if SKIP
+    @Composable func ComposeUnderStatusBar(isShown: MutableState<Bool> = mutableStateOf(true), topGap: MutableState<Int> = mutableStateOf(0), content: @Composable () -> Void) {
+        let stateHolder = rememberSaveableStateHolder()
+        BoxWithConstraints(modifier: Modifier.fillMaxSize()) {
+            let width = Float(constraints.maxWidth)
+            let height = Float(constraints.maxHeight)
+            let statusBar = Float(60.0)
+            let safeArea = SafeArea(presentation: Rect(Float(0.0), Float(0.0), width, height), safe: Rect(Float(0.0), statusBar, width, height), absoluteSystemBars: Edge.Set.top)
+            EnvironmentValues.shared.setValues {
+                $0.set_safeArea(safeArea)
+                return ComposeResult.ok
+            } in: {
+                Box(modifier: Modifier.padding(safeArea).padding(top: with(LocalDensity.current) { topGap.value.toDp() })) {
+                    if isShown.value {
+                        stateHolder.SaveableStateProvider("content") { content() }
+                    }
+                }
+            }
+        }
+    }
+
+    func rowTopsPerFrame(_ text: String) -> kotlin.collections.List<Float?> {
+        let tops = mutableListOf<Float?>()
+        for _ in 0..<40 {
+            composeRule.mainClock.advanceTimeByFrame()
+            if composeRule.onAllNodes(hasScrollAction()).fetchSemanticsNodes().isNotEmpty() {
+                tops.add(composeRule.onAllNodesWithText(text).fetchSemanticsNodes().firstOrNull()?.positionInRoot?.y)
+            }
+        }
+        return tops
+    }
+    #endif
+
+    struct ListInPlaceTestView: View {
+        var body: some View {
+            GeometryReader { _ in
+                List {
+                    ForEach(0..<40) { row in
+                        Text("Row \(row)").frame(height: 100.0)
+                    }
+                }
+                .listStyle(.plain)
             }
         }
     }

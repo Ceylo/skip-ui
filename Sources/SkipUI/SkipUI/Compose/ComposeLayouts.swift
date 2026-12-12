@@ -9,6 +9,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
@@ -214,7 +216,11 @@ private func flexibleLayoutFloat(_ value: CGFloat?) -> Float? {
     // Note: We only allow edges we're interested in to affect our internal state and output. This is critical
     // for reducing recompositions, especially during e.g. navigation animations. We also match our internal
     // state to our output to ensure we aren't re-calling the target block when output hasn't changed
-    let edgesState = remember { mutableStateOf(checkEdges) }
+    // Saved, as adjacency is only known once placed: content composed again on a navigation pop or tab switch
+    // would otherwise draw its first frame without the expansion. Never below `checkEdges`, since the last
+    // placement may have been in the middle of a transition
+    let edgesSaver = Saver<Edge.Set, Int>(save: { $0.rawValue }, restore: { Edge.Set(rawValue: $0).union(checkEdges) })
+    let edgesState = rememberSaveable(stateSaver: edgesSaver) { mutableStateOf(checkEdges) }
     let edges = edgesState.value
     var expansionTop = 0
     if expandInto.contains(Edge.Set.top) && edges.contains(Edge.Set.top) {
