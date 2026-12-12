@@ -670,6 +670,7 @@ public struct Image : View, Renderable, Equatable {
         case "plus.circle.fill": return "Icons.Outlined.AddCircle" //􀁍
         case "plus": return "Icons.Outlined.Add" //􀅼
         case "arrow.left": return "Icons.Outlined.ArrowBack" //􀄪
+        case "arrow.down": return "Icons.Outlined.ArrowDownward" //􀄩
         case "arrowtriangle.down.fill": return "Icons.Outlined.ArrowDropDown" //􀄥
         case "arrow.forward": return "Icons.Outlined.ArrowForward" //􀰑
         case "arrow.up": return "Icons.Outlined.ArrowUpward" //􀄨
@@ -678,7 +679,6 @@ public struct Image : View, Renderable, Equatable {
         case "exclamationmark.icloud": return "Icons.Outlined.CloudOff"
         case "arrowshape.turn.up.left": return "Icons.Outlined.Reply" //􀉌
         case "archivebox": return "Icons.Outlined.Archive"
-        case "sparkles": return "Icons.Outlined.AutoAwesome"
         case "book": return "Icons.Outlined.MenuBook" //􀉚
         case "person.text.rectangle": return "Icons.Outlined.Badge"
         case "barcode": return "Icons.Outlined.Badge"
@@ -707,7 +707,6 @@ public struct Image : View, Renderable, Equatable {
         case "folder": return "Icons.Outlined.Folder"
         case "rectangle.grid.2x2": return "Icons.Outlined.GridView"
         case "house": return "Icons.Outlined.Home" //􀎞
-        case "hourglass": return "Icons.Outlined.HourglassEmpty"
         case "tray": return "Icons.Outlined.Inbox"
         case "info.circle": return "Icons.Outlined.Info" //􀅴
         case "text.badge.star": return "Icons.Outlined.Info" //􀋼
@@ -789,11 +788,11 @@ public struct Image : View, Renderable, Equatable {
         case "Icons.Outlined.AddCircle": return Icons.Outlined.AddCircle
         case "Icons.Outlined.Add": return Icons.Outlined.Add
         case "Icons.Outlined.ArrowBack": return Icons.Outlined.ArrowBack // Compose 1.6 TODO: Icons.AutoMirrored.Outlined.ArrowBack
+        case "Icons.Outlined.ArrowDownward": return Icons.Outlined.ArrowDownward
         case "Icons.Outlined.ArrowDropDown": return Icons.Outlined.ArrowDropDown
         case "Icons.Outlined.ArrowForward": return Icons.Outlined.ArrowForward // Compose 1.6 TODO: Icons.AutoMirrored.Outlined.ArrowForward
         case "Icons.Outlined.ArrowUpward": return Icons.Outlined.ArrowUpward
         case "Icons.Outlined.Archive": return Icons.Outlined.Archive
-        case "Icons.Outlined.AutoAwesome": return Icons.Outlined.AutoAwesome
         case "Icons.Outlined.Badge": return Icons.Outlined.Badge
         case "Icons.Outlined.BarChart": return Icons.Outlined.BarChart
         case "Icons.Outlined.Block": return Icons.Outlined.Block
@@ -827,7 +826,6 @@ public struct Image : View, Renderable, Equatable {
         case "Icons.Outlined.Folder": return Icons.Outlined.Folder
         case "Icons.Outlined.GridView": return Icons.Outlined.GridView
         case "Icons.Outlined.Home": return Icons.Outlined.Home
-        case "Icons.Outlined.HourglassEmpty": return Icons.Outlined.HourglassEmpty
         case "Icons.Outlined.Inbox": return Icons.Outlined.Inbox
         case "Icons.Outlined.Info": return Icons.Outlined.Info
         case "Icons.Outlined.KeyboardArrowDown": return Icons.Outlined.KeyboardArrowDown
