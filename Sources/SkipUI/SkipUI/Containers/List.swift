@@ -244,8 +244,8 @@ public final class List : View, Renderable {
             hadHeader.value = hasHeader
         }
         // The list state's saver keeps an index, which lands on another row when the rows above it changed while
-        // the list was disposed: the late header above does, on every return from a navigation push. So save the
-        // first visible keyed row and its offset too, and restore by it once the rows are known
+        // the list was disposed. So save the first visible keyed row and its offset too, and restore by it once
+        // the rows are known
         let firstVisibleKey = rememberSaveable(saver: FirstVisibleKeySaver(listState: listState, itemCollector: itemCollector)) { FirstVisibleKey(pending: nil, offset: 0) }
         let reorderableState = rememberReorderableLazyListState(listState: listState, onMove: { from, to in
             // Trigger recompose on move, but don't read the trigger state until we're inside the list content to limit its scope
@@ -294,7 +294,7 @@ public final class List : View, Renderable {
         // Immediate updates must bypass animateItem: even snap() can retain the previous
         // placement offset until its animation coroutine runs on the next frame.
         // Avoid exit fades as outgoing rows retain their previous animation specs.
-        let forceUnanimatedItems = remember { mutableStateOf(true) }
+        let forceUnanimatedItems = remember(arguments.headerSafeAreaHeight) { mutableStateOf(true) }
         let rearmingItems = remember { mutableStateOf(false) }
         // A sheet's keyboard can temporarily resize the covered list. Adopt its updates
         // immediately instead of animating from positions in that temporary viewport.
@@ -732,7 +732,7 @@ public final class List : View, Renderable {
                 return "\(value.offset):\(pending)"
             }
             // The first visible row that the restore can find by key, which section chrome, keyed or not, isn't:
-            // a section header scrolled partly out would otherwise restore by index, which the late header shifts
+            // a section header scrolled partly out would otherwise restore by index
             let first = listState.firstVisibleItemIndex
             let collector = itemCollector.value
             for item in listState.layoutInfo.visibleItemsInfo {

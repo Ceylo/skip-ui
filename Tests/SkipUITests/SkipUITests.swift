@@ -847,6 +847,22 @@ final class SkipUITests: SkipUITestCase {
         #endif
     }
 
+    func testLateSafeAreaHeaderDoesNotAnimateListRows() throws {
+        #if !SKIP
+        throw XCTSkip("List row animations are a Compose behavior")
+        #else
+        // Below the status bar until its rows animate, as a NavigationStack's root is while it reserves a top bar
+        let topGap = mutableStateOf(100)
+        composeRule.setContent { ComposeUnderStatusBar(topGap: topGap) { ListInPlaceTestView().Compose() } }
+        composeRule.waitForIdle()
+        composeRule.mainClock.autoAdvance = false
+        composeRule.runOnUiThread { topGap.value = 0 }
+        // The header takes a few frames to arrive and be scrolled to. A row's spring would take many more
+        let tops = rowTopsPerFrame("Row 1").drop(4)
+        XCTAssertEqual(listOf(tops.last()), tops.distinct())
+        #endif
+    }
+
     #if SKIP
     @Composable func ComposeUnderStatusBar(isShown: MutableState<Bool> = mutableStateOf(true), topGap: MutableState<Int> = mutableStateOf(0), content: @Composable () -> Void) {
         let stateHolder = rememberSaveableStateHolder()
