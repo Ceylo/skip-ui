@@ -1739,7 +1739,6 @@ final class TagModifier: RenderModifier {
     static let defaultIdValue = "<TagModifier.defaultIdValue>"
 
     let value: Any?
-    private var idGeneration = 0
 
     init(value: Any?, role: ModifierRole) {
         self.value = value
@@ -1751,8 +1750,7 @@ final class TagModifier: RenderModifier {
             return super.Evaluate(content: content, context: context, options: options)
         }
         let idValue = value ?? Self.defaultIdValue
-        idGeneration = Self.IdGeneration(for: context, idValue: idValue)
-        return androidx.compose.runtime.key(idValue, idGeneration) {
+        return androidx.compose.runtime.key(idValue, Self.IdGeneration(for: context, idValue: idValue)) {
             return super.Evaluate(content: content, context: context, options: options)
         }
     }
@@ -1767,7 +1765,10 @@ final class TagModifier: RenderModifier {
         if let value, let registerScrollTarget = EnvironmentValues.shared._registerScrollTarget {
             context.modifier = context.modifier.onPlaced { registerScrollTarget(value, $0) }
         }
-        androidx.compose.runtime.key(value ?? Self.defaultIdValue, idGeneration) {
+        // Not the generation `Evaluate` counted: containers move a child's rendered position along with it,
+        // but not its evaluated one, where a shifted child would look like an id change
+        let idValue = value ?? Self.defaultIdValue
+        androidx.compose.runtime.key(idValue, Self.IdGeneration(for: context, idValue: idValue)) {
             super.Render(content: content, context: context)
         }
     }
@@ -1785,11 +1786,16 @@ final class TagModifier: RenderModifier {
     /// `ComposeStateSaver.Key` only resolves in the saver that minted it, so a descendant
     /// restoring a stale entry against a new saver gets nil for a value that cannot be nil.
     @Composable private static func IdGeneration(for context: ComposeContext, idValue: Any) -> Int {
-        // Typed `Any?` because a restore can return nil - a non-Bundle id does after process
-        // death - and that must count as a change rather than fail an unwrap.
+        // Typed `Any?` because a non-Bundle id restores as nil after the activity is recreated.
+        // That is a lost value, not a change: keep the generation, so the subtree's Bundle-safe
+        // state still restores under its key.
         let rememberedId = rememberSaveable(stateSaver: context.stateSaver as! Saver<Any?, Any>) { mutableStateOf<Any?>(idValue) }
         let generation = rememberSaveable(stateSaver: context.stateSaver as! Saver<Int, Any>) { mutableStateOf(0) }
-        guard rememberedId.value != idValue else {
+        guard let remembered = rememberedId.value else {
+            rememberedId.value = idValue
+            return generation.value
+        }
+        guard remembered != idValue else {
             return generation.value
         }
         rememberedId.value = idValue
