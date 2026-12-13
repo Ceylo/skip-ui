@@ -602,14 +602,14 @@ final class LazyScrollDriver: ScrollDriver {
                 return false
             }
             let anchor: Double? = position.anchor == nil ? nil : isVertical ? position.anchor!.y : position.anchor!.x
-            if !visibleItems.any({ $0.index == index }) {
+            if visibleItem(at: index) == nil {
                 // Jump to the item with an estimated size, toward the end it would show at with the least scrolling
                 let firstIndex = list?.firstVisibleItemIndex ?? grid!.firstVisibleItemIndex
                 let fraction = anchor ?? (index > firstIndex ? 1.0 : 0.0)
                 scrollToItem(index, offset: -Int(Double(viewport - Int(stride(of: visibleItems))) * fraction), animated: animated)
             }
             // Align with the item's measured size, within the space the bars leave, as iOS aligns within the safe area
-            if let item = visibleItems.firstOrNull({ $0.index == index }) {
+            if let item = visibleItem(at: index) {
                 var padding = Float(0.0)
                 if let list {
                     padding = Float(list.layoutInfo.beforeContentPadding + list.layoutInfo.afterContentPadding)
@@ -662,6 +662,19 @@ final class LazyScrollDriver: ScrollDriver {
             let start = vertical ? $0.offset.y : $0.offset.x
             return (index: $0.index, start: start, end: start + (vertical ? $0.size.height : $0.size.width))
         }
+    }
+
+    /// Compose also lists the items an update just pushed out of view, placed right after the visible ones even when other
+    /// items belong in between. So an item counts only if all those between the first visible one and it are listed.
+    private func visibleItem(at index: Int) -> (index: Int, start: Int, end: Int)? {
+        let firstIndex = list?.firstVisibleItemIndex ?? grid!.firstVisibleItemIndex
+        let start = min(firstIndex, index)
+        let end = max(firstIndex, index)
+        let items = visibleItems.filter { $0.index >= start && $0.index <= end }
+        guard items.size == end - start + 1 else {
+            return nil
+        }
+        return items.firstOrNull { $0.index == index }
     }
 
     /// The average distance between the starts of consecutive items, in pixels.

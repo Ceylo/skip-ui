@@ -129,6 +129,18 @@ extension ScrollPositionTests {
         XCTAssertEqual(Double(rowTop), Double(insetBottom), accuracy: 1.0)
         composeRule.onNodeWithText("Top: 30").assertExists()
     }
+
+    // Rows that an insertion pushes out of view stay in Compose's layout for a while, right after the visible ones
+    func testListScrollsToARowPushedOutByInsertedRows() throws {
+        composeRule.setContent { InsertedRowsFixture().Compose() }
+        composeRule.onNodeWithTag("row-10").assertIsDisplayed()
+
+        composeRule.onNodeWithText("Insert").performClick()
+        composeRule.waitForIdle()
+        let listTop = composeRule.onAllNodesWithTag("scroller").onFirst().getUnclippedBoundsInRoot().top.value
+        let rowTop = composeRule.onNodeWithTag("row-10").getUnclippedBoundsInRoot().top.value
+        XCTAssertEqual(Double(rowTop), Double(listTop), accuracy: 1.0)
+    }
 }
 
 private extension ScrollPositionTests {
@@ -268,6 +280,36 @@ struct ScrollPositionFixture: View {
         }
     }
 }
+
+/// A `List` whose button inserts rows above its first one, which it then scrolls back to. The leading view, which stays
+/// first, keeps Compose from holding that row in place by itself.
+struct InsertedRowsFixture: View {
+    @State var ids: [Int] = Array(10..<30)
+
+    var body: some View {
+        ScrollViewReader { proxy in
+            VStack(spacing: 0.0) {
+                Button("Insert") {
+                    ids = Array(0..<5) + ids
+                    proxy.scrollTo(10, anchor: .top)
+                }
+                List {
+                    Text("Header")
+                    ForEach(ids, id: \.self) { id in
+                        Color.blue
+                            .frame(height: 120.0)
+                            .accessibilityIdentifier("row-\(id)")
+                            .listRowInsets(EdgeInsets())
+                    }
+                }
+                .listStyle(.plain)
+                .accessibilityIdentifier("scroller")
+                .frame(height: 300.0)
+            }
+        }
+    }
+}
+
 /// A `ScrollView` with a position binding: either one tall view with no IDs that starts at the top edge, or fifty rows with
 /// a position anchored at the bottom.
 struct UserPositionFixture: View {
