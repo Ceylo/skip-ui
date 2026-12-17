@@ -466,6 +466,21 @@ public struct Material3NavigationBarOptions {
 }
 
 extension View {
+    public func material3ProgressIndicator(_ options: @Composable (Material3ProgressIndicatorOptions) -> Material3ProgressIndicatorOptions) -> some View
+}
+
+public struct Material3ProgressIndicatorOptions {
+    public var wavy: Bool
+    public var modifier: androidx.compose.ui.Modifier
+    public var color: androidx.compose.ui.graphics.Color
+    public var gapSize: androidx.compose.ui.unit.Dp
+    public var amplitude: (Float) -> Float // determinate wavy indicators
+    public var indeterminateAmplitude: Float // indeterminate wavy indicators
+    public var wavelength: androidx.compose.ui.unit.Dp
+    public var waveSpeed: androidx.compose.ui.unit.Dp? // nil moves one wavelength per second
+}
+
+extension View {
     public func material3SegmentedButton(_ options: @Composable (Material3SegmentedButtonOptions) -> Material3SegmentedButtonOptions) -> some View
 }
 
@@ -570,6 +585,39 @@ struct MyContentModifier : ContentModifier {
 }
 ```
 
+### Material 3 wavy progress indicators
+
+Material 3 Expressive provides wavy progress indicators for both [linear](https://developer.android.com/reference/kotlin/androidx/compose/material3/LinearWavyProgressIndicator.composable) and [circular](https://developer.android.com/reference/kotlin/androidx/compose/material3/CircularWavyProgressIndicator.composable) styles. You can enable waves at the root of your app and still use `.progressViewStyle` to choose the shape of each `ProgressView`.
+
+In both Skip Lite and Skip Fuse, apply `.material3ProgressIndicator` to a progress view or a container.
+
+```swift
+ProgressView(value: 0.4)
+    #if os(Android)
+    .material3ProgressIndicator { $0.copy(wavy: true) }
+    #endif
+```
+
+The closure receives the [Material 3 wave defaults](https://developer.android.com/reference/kotlin/androidx/compose/material3/WavyProgressIndicatorDefaults) for the indicator being rendered. Use `copy` to change any of these settings.
+
+* **Amplitude** controls wave height from `0` (flat) to `1` (full height). For determinate indicators, `amplitude` takes a closure that receives the progress fraction from `0` to `1`. By default the wave is flat at 10% or less and 95% or more, and full height in between. For indeterminate indicators, `indeterminateAmplitude` takes a constant `Float` and defaults to `1`.
+* **Wavelength** (`wavelength`) is the distance between successive peaks. The defaults are 40dp for determinate linear indicators, 20dp for indeterminate linear indicators, and 15dp for circular indicators. Compose fits a whole number of waves around a circle, with a minimum of five. At SkipUI’s default circular size of 20dp, increasing the default wavelength won’t spread the peaks any farther apart.
+* **Wave speed** (`waveSpeed`) is measured in dp per second. The default, `nil`, moves the wave by one wavelength per second, even if you change `wavelength`.
+* **Gap size** (`gapSize`) is the space between the active indicator and its track. It defaults to 4dp and applies to both standard and wavy indicators.
+
+Skip Fuse accepts `Float` values in dp for `gapSize` and `wavelength`, and in dp per second for `waveSpeed`. Skip Lite uses Compose’s `Dp` type for all three. For example, use `$0.copy(wavy: true, gapSize: 8)` in Fuse and `$0.copy(wavy: true, gapSize: 8.dp)` in Lite. For the Compose-specific `modifier` and `color` options, use the Lite API directly or through a `ContentModifier` in Fuse. In either mode, you can use `.tint` to change the indicator color.
+
+This example doubles the wavelength and keeps the wave at half height for both determinate and indeterminate linear indicators.
+
+```swift
+.material3ProgressIndicator { options in
+    options.copy(wavy: true, amplitude: { _ in Float(0.5) },
+                 indeterminateAmplitude: Float(0.5), wavelength: options.wavelength * 2)
+}
+```
+
+To slow the wave to one wavelength every four seconds, use `$0.copy(wavy: true, waveSpeed: $0.wavelength / 4)`.
+
 ### Material Effects
 
 Compose applies an automatic "ripple" effect to components on tap. You can customize the color and alpha of this effect with the `material3Ripple` modifier. To disable the effect altogether, return `nil` from your modifier closure.
@@ -645,6 +693,40 @@ Keeping `id` stable preserves the hosted composition and its state. Changing `in
 The boundary inherits the current Compose composition locals, including SkipUI environment values. It is a composition and lifecycle boundary, not a layout boundary: modifiers and constraints outside the boundary continue to measure the same retained host and child. A size change therefore remeasures native-backed content without recreating or re-bridging it. If native content must keep fixed bounds, make that an explicit surrounding-layout decision rather than relying on the composition boundary.
 
 An Android composition boundary creates a separate Compose host, so it is heavier than `.androidEquatable(...)`. Prefer equality reuse for ordinary views and collection rows. Use a composition boundary when the subtree specifically needs retained hosting or lifecycle isolation.
+
+### Counting Body Evaluations
+
+To find views whose bodies are evaluated more often than you expect on Android, turn on `RecompositionLog`. It counts how many times each view type's `body` is evaluated and logs the counts to logcat with the tag `SkipRecompose`.
+
+It's off by default. To enable it, set the log level for the tag before launching the app:
+
+```
+adb shell setprop log.tag.SkipRecompose DEBUG
+adb logcat -s SkipRecompose
+```
+
+Alternatively, call `RecompositionLog.enable()` on the main thread from Android-only code, for example in your `Application` subclass. Turn it back off with `adb shell setprop log.tag.SkipRecompose INFO` and relaunch the app. While it's off, the hooks cost a boolean check per view.
+
+The log looks like this:
+
+```
+frame t=48210ms bodies=37: ContactRow×30, ContactList×1, ContentView×1, …
+=== burst t=48190..48260ms (70ms) bodies=37 composes=112 writes=1
+  body 30× ContactRow
+  body 1× ContactList
+  compose 30× ContactRow
+  …
+  write 1× ParcelableSnapshotMutableState @ ContentView$body$1.invoke:42 < …
+```
+
+- A `frame` line lists the bodies evaluated since the previous `frame` line, most frequent first. Usually that's one frame's worth.
+- A `burst` groups all the activity until the app has been quiet for 300ms. It lists the view types whose bodies were evaluated (`body`) or that were composed (`compose`), and the global snapshot state writes made during the burst (`write`), each with the innermost few non-framework frames that made the write. The writes are usually what started the burst, but the log doesn't prove it, and writes made inside other snapshots, such as during composition, aren't listed. Each section shows its 20 largest entries.
+
+Counts are per type, using the type's unqualified Kotlin class name. A body evaluated 30 times in one burst is often 30 instances of that view, such as list rows, rather than one view evaluated 30 times, and types with the same name in different packages share a count.
+
+A view whose body is evaluated even though nothing it displays changed is a candidate for [`.androidEquatable()`](#reusing-equal-content). To see which container re-ran a particular view's body, set `RecompositionLog.tracedViews = setOf("ContactRow")` to log the composition call stack each time its body is evaluated. `RecompositionLog.note { "message" }` adds your own lines to the log, and only builds the message while logging is on.
+
+In Robolectric tests, call `RecompositionLog.enable()` and `RecompositionLog.reset()`, then assert on `RecompositionLog.bodyCount("ContactRow")` after a state change. Call `RecompositionLog.disable()` when the test is done.
 
 ## Supported SwiftUI
 

@@ -38,7 +38,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableStateOf
@@ -47,6 +46,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
@@ -61,14 +61,11 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.DialogWindowProvider
-import androidx.core.view.WindowCompat
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.Placeable
@@ -116,7 +113,8 @@ final class PresentedContentHolder {
     }
     let presentingKeyboardController = LocalSoftwareKeyboardController.current
     let restoreKeyboard = remember { mutableStateOf(false) }
-    let keyboardVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+    let ime = WindowInsets.ime
+    let imeDensity = LocalDensity.current
     let windowFocused = LocalWindowInfo.current.isWindowFocused
     let presentationVisible = isPresentedValue || sheetState.isVisible
     LaunchedEffect(presentationVisible, windowFocused) {
@@ -126,6 +124,9 @@ final class PresentedContentHolder {
         }
     }
     if isPresentedValue {
+        // Sample the keyboard before the sheet's window takes focus, without observing it, so that its animation frames
+        // don't re-evaluate the sheet's content
+        let keyboardVisible = Snapshot.withoutReadObservation { ime.getBottom(imeDensity) > 0 }
         LaunchedEffect(true) {
             // Preserve the presenting field's focus and restore its keyboard after dismissal.
             restoreKeyboard.value = keyboardVisible
@@ -133,9 +134,11 @@ final class PresentedContentHolder {
         }
     }
     if presentationVisible {
-        // Don't fully evaluate content until we set up the presented environment. For now we just want
-        // to get at the modifiers to look for `BackDismissDisabled`
-        let contentRenderables = ComposeBuilder.from({ presentedContent.view ?? EmptyView() }).Evaluate(context: context, options: EvaluateOptions(isKeepNonModified: true).value)
+        // Inspect back dismissal and background modifiers before creating the dialog. RenderSheetContent
+        // evaluates the builder again because SheetPresentation rebuilds these renderables when its own
+        // state changes, even when the content closure stays the same.
+        let lastPresentedContent: () -> any View = { presentedContent.view ?? EmptyView() }
+        let contentRenderables = ComposeBuilder.from(lastPresentedContent).Evaluate(context: context, options: EvaluateOptions(isKeepNonModified: true).value)
         // Content reads `isPresented` through this state, so it flips to false while the sheet animates out
         let isPresentedState = rememberUpdatedState(isPresentedValue)
         let topInset = remember { mutableStateOf(0.dp) }
@@ -170,13 +173,16 @@ final class PresentedContentHolder {
         let onDismissRequest = {
             isPresented.set(false)
         }
-        let properties = ModalBottomSheetProperties(shouldDismissOnBackPress: !backDismissDisabled)
+        let usesLightSystemBars = MaterialTheme.colorScheme.background.luminance() >= 0.5
+        let properties = ModalBottomSheetProperties(
+            isAppearanceLightStatusBars: usesLightSystemBars,
+            isAppearanceLightNavigationBars: usesLightSystemBars,
+            shouldDismissOnBackPress: !backDismissDisabled
+        )
         // A dialog has its own window registry. Keep its content under the presenting view's state holder.
         let contentState = rememberSaveableStateHolder()
         ModalBottomSheet(onDismissRequest: onDismissRequest, modifier: Modifier.alpha(sheetAlpha), sheetState: sheetState, sheetMaxWidth: sheetMaxWidth, sheetGesturesEnabled: !interactiveDismissDisabled, containerColor: presentationColor != nil ? androidx.compose.ui.graphics.Color.Transparent : androidx.compose.ui.graphics.Color.Unspecified, shape: shape, dragHandle: nil, contentWindowInsets: { WindowInsets(0.dp, 0.dp, 0.dp, 0.dp) }, properties: properties) {
             contentState.SaveableStateProvider(true) {
-
-                SyncSystemBarsWithTheme()
 
                 let verticalSizeClass = EnvironmentValues.shared.verticalSizeClass
                 let isEdgeToEdge = EnvironmentValues.shared._isEdgeToEdge == true
@@ -261,9 +267,7 @@ final class PresentedContentHolder {
                             return ComposeResult.ok
                         } in: {
                             PreferenceValues.shared.collectPreferences([interactiveDismissDisabledCollector, detentPreferencesCollector, dragIndicatorPreferencesCollector]) {
-                                for renderable in contentRenderables {
-                                    renderable.Render(context: context)
-                                }
+                                RenderSheetContent(isPresentedValue ? content : lastPresentedContent, context: context)
                             }
                         }
                         // PresentationRoot only renders its content once the presentation has been laid out, so
@@ -302,17 +306,13 @@ final class PresentedContentHolder {
     }
 }
 
-@Composable private func SyncSystemBarsWithTheme() {
-    let view = LocalView.current
-    let dark = MaterialTheme.colorScheme.background.luminance() < 0.5
-    DisposableEffect(dark) {
-        if let window = (view.parent as? DialogWindowProvider)?.window {
-            WindowCompat.getInsetsController(window, view).apply {
-                isAppearanceLightStatusBars = !dark
-                isAppearanceLightNavigationBars = !dark
-            }
-        }
-        onDispose { }
+/// Evaluate and render a sheet's content in its own function, so that it skips when the sheet recomposes for its own
+/// state, such as its first-pass reveal, detent, or the keyboard. Evaluating creates new views, which would recompose
+/// all of the content.
+@Composable private func RenderSheetContent(_ content: () -> any View, context: ComposeContext) {
+    let renderables = ComposeBuilder.from(content).Evaluate(context: context, options: EvaluateOptions(isKeepNonModified: true).value)
+    for renderable in renderables {
+        renderable.Render(context: context)
     }
 }
 
