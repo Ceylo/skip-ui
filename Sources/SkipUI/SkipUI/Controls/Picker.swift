@@ -245,7 +245,7 @@ public final class Picker<SelectionValue> : View, Renderable {
 
     /// Renders the options as items of an enclosing `Menu`, inline as SwiftUI does.
     @Composable func RenderMenuItems(context: ComposeContext, dividers: Menu.DividerState, replaceMenu: (Menu?) -> Void) -> Menu.DividerState {
-        return Menu.RenderDropdownMenuItems(for: selectionMenuItems(taggedRenderables: nil, context: context), selection: selection.wrappedValue, context: context, dividers: dividers, replaceMenu: replaceMenu)
+        return Menu.RenderDropdownMenuItems(for: selectionMenuItems(taggedRenderables: nil, context: context), selection: { selection.wrappedValue }, context: context, dividers: dividers, replaceMenu: replaceMenu)
     }
 
     @Composable private func selectionMenuItems(taggedRenderables: kotlin.collections.List<Renderable>?, context: ComposeContext) -> kotlin.collections.List<Renderable> {
@@ -267,7 +267,7 @@ public final class Picker<SelectionValue> : View, Renderable {
         let menuItems = selectionMenuItems(taggedRenderables: taggedRenderables, context: context)
         DropdownMenu(expanded: isMenuExpanded?.value == true, onDismissRequest: { isMenuExpanded?.value = false }) {
             let coroutineScope = rememberCoroutineScope()
-            Menu.RenderDropdownMenuItems(for: menuItems, selection: selection.wrappedValue, context: context, replaceMenu: { _ in
+            Menu.RenderDropdownMenuItems(for: menuItems, selection: { selection.wrappedValue }, context: context, replaceMenu: { _ in
                 coroutineScope.launch {
                     delay(200) // Allow menu item selection animation to be visible
                     isMenuExpanded?.value = false

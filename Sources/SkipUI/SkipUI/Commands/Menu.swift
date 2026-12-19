@@ -164,7 +164,7 @@ public final class Menu : View, Renderable {
         var isPending = false
     }
 
-    @discardableResult @Composable static func RenderDropdownMenuItems(for renderables: kotlin.collections.List<Renderable>, selection: Hashable? = nil, context: ComposeContext, dividers: DividerState = DividerState(), replaceMenu: (Menu?) -> Void) -> DividerState {
+    @discardableResult @Composable static func RenderDropdownMenuItems(for renderables: kotlin.collections.List<Renderable>, selection: (() -> Hashable?)? = nil, context: ComposeContext, dividers: DividerState = DividerState(), replaceMenu: (Menu?) -> Void) -> DividerState {
         // M3 hands a `DropdownMenuItem` `labelLarge` (14sp Medium), well under the body
         // text a SwiftUI menu item renders at. `Text.styleInfo` reads the environment
         // font before `LocalTextStyle`, so setting it here restores `bodyLarge` — and
@@ -193,8 +193,8 @@ public final class Menu : View, Renderable {
                 if let button = stripped as? Button {
                     dividers = RenderPendingDivider(dividers)
                     let isSelected: Bool?
-                    if let tagModifier = TagModifier.on(content: renderable, role: .tag) {
-                        isSelected = tagModifier.value == selection
+                    if let selection, let tagModifier = TagModifier.on(content: renderable, role: .tag) {
+                        isSelected = tagModifier.value == selection()
                     } else {
                         isSelected = nil
                     }
@@ -216,7 +216,7 @@ public final class Menu : View, Renderable {
                         DropdownMenuItem(text: { header.Compose(context: context) }, onClick: {}, modifier: itemModifier, enabled: false)
                     }
                     let sectionRenderables = section.content.Evaluate(context: context, options: 0)
-                    dividers = RenderDropdownMenuItems(for: sectionRenderables, context: context, dividers: dividers, replaceMenu: replaceMenu)
+                    dividers = RenderDropdownMenuItems(for: sectionRenderables, selection: selection, context: context, dividers: dividers, replaceMenu: replaceMenu)
                     dividers.isPending = true
                 } else if let menu = stripped as? Menu {
                     if let button = menu.label.Evaluate(context: context, options: 0).firstOrNull()?.strip() as? Button {
