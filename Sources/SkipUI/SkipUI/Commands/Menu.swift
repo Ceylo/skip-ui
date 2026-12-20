@@ -146,6 +146,12 @@ public final class Menu : View, Renderable {
             EnvironmentValues.shared.setValues {
                 placement.remove(ViewPlacement.toolbar) // Menus popovers are displayed outside the toolbar context
                 $0.set_placement(placement)
+                // The popup's rows are not the label's content: a row that fills the popup must not
+                // turn the label's container into one that fills, which pushes a toolbar's title out.
+                $0.set_flexibleWidth(nil)
+                $0.set_flexibleHeight(nil)
+                $0.set_flexibleWidthModifier(nil)
+                $0.set_flexibleHeightModifier(nil)
                 return ComposeResult.ok
             } in: {
                 let renderables = (nestedMenu.value?.content ?? content).Evaluate(context: context, options: 0)
@@ -226,21 +232,31 @@ public final class Menu : View, Renderable {
                             replaceMenu(isItemEnabled ? menu : Menu(bridgedContent: ModifiedContent(content: menu.content, modifier: DisabledModifier(true)), bridgedLabel: EmptyView(), primaryAction: nil))
                         }
                     }
-                } else if let picker = stripped as? Picker<Any> {
-                    dividers = picker.RenderMenuItems(context: context, dividers: dividers, replaceMenu: replaceMenu)
+                } else if let toggle = stripped as? Toggle {
+                    // As in SwiftUI, a toggle in a menu is an item checked while it is on
+                    dividers = RenderPendingDivider(dividers)
+                    let isOn = toggle.isOn
+                    RenderDropdownMenuItem(for: ComposeBuilder(view: toggle.label), context: context, modifier: itemModifier, isSelected: isOn.wrappedValue, isEnabled: isItemEnabled) {
+                        isOn.wrappedValue = !isOn.wrappedValue
+                        replaceMenu(nil)
+                    }
+                } else if let picker = stripped as? Picker<Any>, let pickerDividers = picker.RenderMenuRows(renderable: renderable, context: context, itemModifier: itemModifier, isEnabled: isItemEnabled, dividers: dividers, replaceMenu: replaceMenu) {
+                    dividers = pickerDividers
                 } else if stripped is Divider {
                     dividers.isPending = true
                 } else {
-                    // maybe other view types?
                     dividers = RenderPendingDivider(dividers)
-                    renderable.Render(context: context)
+                    if !stripped.RenderMenuRows(renderable: renderable, context: context, itemModifier: itemModifier, isEnabled: isItemEnabled, replaceMenu: replaceMenu) {
+                        // maybe other view types?
+                        renderable.Render(context: context)
+                    }
                 }
             }
             return dividers
         })
     }
 
-    @Composable private static func RenderPendingDivider(_ dividers: DividerState) -> DividerState {
+    @Composable static func RenderPendingDivider(_ dividers: DividerState) -> DividerState {
         if dividers.isPending && dividers.hasItem {
             RenderMenuDivider()
         }

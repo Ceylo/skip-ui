@@ -11,5 +11,15 @@
             android:authorities="${applicationId}.skipui.notifications"
             android:exported="false"
             android:grantUriPermissions="true" />
+        <!-- Re-arms calendar notification requests at their wall-clock time when the zone or clock changes
+             (UserNotifications.swift). Both broadcasts reach manifest receivers of apps that are not running. -->
+        <receiver
+            android:name="skip.ui.NotificationTimeChangeReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.intent.action.TIME_SET" />
+            </intent-filter>
+        </receiver>
     </application>
 </manifest>
