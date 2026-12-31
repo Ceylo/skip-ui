@@ -451,7 +451,8 @@ public final class List : View, Renderable {
                 item: { renderable, level in
                     let itemIndex = startItemIndex + itemCollector.value.count
                     let expansions = enclosingExpansions(itemCollector.value.sectionDepth)
-                    item(key: itemKey(renderable, level)) {
+                    let key = itemKey(renderable, level)
+                    item(key: key) {
                         let textInputFocused = remember { mutableStateOf(false) }
                         let suppressTextInputAnimation = remember { mutableStateOf(false) }
                         updateTextInputAnimationSuppression(textInputFocused, suppressTextInputAnimation)
@@ -468,7 +469,7 @@ public final class List : View, Renderable {
                                     $0.set_listItemTextInputFocused(textInputFocused)
                                     return ComposeResult.ok
                                 } in: {
-                                    RenderItem(content: rowContent(renderable, isLast: itemCollector.value.isLastInSection(itemIndex), styling: styling), level: level, context: itemContext, modifier: rowModifier.then(decorationModifier), styling: styling)
+                                    RenderEditableItem(content: rowContent(renderable, isLast: itemCollector.value.isLastInSection(itemIndex), styling: styling), level: level, context: itemContext, modifier: rowModifier, decorationModifier: decorationModifier, styling: styling, key: key, index: itemIndex, onDelete: nil, onMove: nil, reorderableState: reorderableState, activeSwipeKey: activeSwipeKey)
                                 }
                             }
                         }
