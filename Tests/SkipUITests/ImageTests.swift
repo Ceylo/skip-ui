@@ -194,7 +194,7 @@ final class ImageTests: XCSnapshotTestCase {
         #else
         for name in ["arrow.down", "arrow.trianglehead.clockwise.rotate.90", "folder", "pause.fill", "person.2.fill", "tag", "minus.circle", "xmark.circle.fill",
                      "lock.shield", "exclamationmark.icloud", "nosign", "clock.badge.exclamationmark",
-                     "wifi.slash", "network.slash", "photo.badge.exclamationmark"] {
+                     "wifi.slash", "network.slash", "photo.badge.exclamationmark", "doc.on.doc", "eye.slash"] {
             XCTAssertNotNil(Image.composeImageVector(named: name), name)
         }
         #endif

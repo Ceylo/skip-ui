@@ -691,6 +691,7 @@ public struct Image : View, Renderable, Equatable {
         case "checkmark.circle": return "Icons.Outlined.CheckCircle" //􀁢
         case "checkmark": return "Icons.Outlined.Check" //􀆅
         case "xmark": return "Icons.Outlined.Clear" //􀆄
+        case "doc.on.doc": return "Icons.Outlined.ContentCopy"
         case "pencil": return "Icons.Outlined.Create" //􀈊
         case "square.and.pencil": return "Icons.Outlined.EditNote"
         case "barcode.viewfinder": return "Icons.Outlined.CropFree"
@@ -743,6 +744,7 @@ public struct Image : View, Renderable, Equatable {
         // case "star": return "Icons.Outlined.Star" //􀋃
         case "hand.thumbsup": return "Icons.Outlined.ThumbUp" //􀉿
         case "slider.horizontal.3": return "Icons.Outlined.Tune"
+        case "eye.slash": return "Icons.Outlined.VisibilityOff"
         case "exclamationmark.triangle": return "Icons.Outlined.Warning" //􀇿
         case "wifi.slash": return "Icons.Outlined.WifiOff"
 
@@ -809,6 +811,7 @@ public struct Image : View, Renderable, Equatable {
         case "Icons.Outlined.Check": return Icons.Outlined.Check
         case "Icons.Outlined.Clear": return Icons.Outlined.Clear
         case "Icons.Outlined.Close": return Icons.Outlined.Close
+        case "Icons.Outlined.ContentCopy": return Icons.Outlined.ContentCopy
         case "Icons.Outlined.Create": return Icons.Outlined.Create
         case "Icons.Outlined.CropFree": return Icons.Outlined.CropFree
         case "Icons.Outlined.DateRange": return Icons.Outlined.DateRange
@@ -862,6 +865,7 @@ public struct Image : View, Renderable, Equatable {
         case "Icons.Outlined.Star": return Icons.Outlined.Star
         case "Icons.Outlined.ThumbUp": return Icons.Outlined.ThumbUp
         case "Icons.Outlined.Tune": return Icons.Outlined.Tune
+        case "Icons.Outlined.VisibilityOff": return Icons.Outlined.VisibilityOff
         case "Icons.Outlined.Warning": return Icons.Outlined.Warning
         case "Icons.Outlined.WifiOff": return Icons.Outlined.WifiOff
 
