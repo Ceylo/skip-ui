@@ -181,6 +181,7 @@ final class PresentedContentHolder {
         )
         // A dialog has its own window registry. Keep its content under the presenting view's state holder.
         let contentState = rememberSaveableStateHolder()
+        let stateSaver = rememberSaveableState(stateSaver: context.stateSaver) { ComposeStateSaver() }.value
         ModalBottomSheet(onDismissRequest: onDismissRequest, modifier: Modifier.alpha(sheetAlpha), sheetState: sheetState, sheetMaxWidth: sheetMaxWidth, sheetGesturesEnabled: !interactiveDismissDisabled, containerColor: presentationColor != nil ? androidx.compose.ui.graphics.Color.Transparent : androidx.compose.ui.graphics.Color.Unspecified, shape: shape, dragHandle: nil, contentWindowInsets: { WindowInsets(0.dp, 0.dp, 0.dp, 0.dp) }, properties: properties) {
             contentState.SaveableStateProvider(true) {
 
@@ -252,8 +253,6 @@ final class PresentedContentHolder {
                 let clipShape = RoundedCornerShape(topStart: isFullScreen ? 0.dp : overlayPresentationCornerRadius.dp, topEnd: isFullScreen ? 0.dp : overlayPresentationCornerRadius.dp)
                 let contentModifier = Modifier.weight(Float(1.0)).clip(clipShape)
                 Box(modifier: interactiveDismissDisabled ? contentModifier.nestedScroll(DisableScrollToDismissConnection()) : contentModifier) {
-                    // Place outside of PresentationRoot recomposes
-                    let stateSaver = remember { ComposeStateSaver() }
                     let presentationContext = context.content(stateSaver: stateSaver)
                     // Place inside of ModalBottomSheet, which renders content async
                     PresentationRoot(backgroundColor: presentationColor, context: presentationContext, absoluteSystemBarEdges: systemBarEdges) { context in
@@ -352,13 +351,13 @@ final class DisableScrollToDismissConnection : NestedScrollConnection {
 
         // A dialog has its own window registry. Keep its content under the presenting view's state holder.
         let contentState = rememberSaveableStateHolder()
+        let stateSaver = rememberSaveableState(stateSaver: context.stateSaver) { ComposeStateSaver() }.value
         ModalBottomSheet(onDismissRequest: { isPresented.set(false) }, sheetState: sheetState, containerColor: androidx.compose.ui.graphics.Color.Transparent, dragHandle: nil, contentWindowInsets: { WindowInsets(0.dp, 0.dp, 0.dp, 0.dp) }) {
             contentState.SaveableStateProvider(true) {
                 // Add padding to always keep the sheet away from the top of the screen. It should tap to dismiss like the background
                 let interactionSource = remember { MutableInteractionSource() }
                 Box(modifier: Modifier.fillMaxWidth().height(128.dp).clickable(interactionSource: interactionSource, indication: nil, onClick: { isPresented.set(false) }))
 
-                let stateSaver = remember { ComposeStateSaver() }
                 let scrollState = rememberScrollState()
                 let isEdgeToEdge = EnvironmentValues.shared._isEdgeToEdge == true
                 let bottomSystemBarPadding = WindowInsets.systemBars.asPaddingValues().calculateBottomPadding()
