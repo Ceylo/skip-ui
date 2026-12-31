@@ -122,9 +122,15 @@ public final class ShareLink : View, Renderable {
     @Composable func ComposeAction() {
         let localContext = LocalContext.current
 
+        // The item comes first: link previews generally use the first URL.
+        var sharedText = text
+        if let message {
+            sharedText += "\n\n" + message.localizedTextString()
+        }
+
         let intent = Intent().apply {
             action = Intent.ACTION_SEND
-            putExtra(Intent.EXTRA_TEXT, text)
+            putExtra(Intent.EXTRA_TEXT, sharedText)
             if let subject {
                 putExtra(Intent.EXTRA_SUBJECT, subject.localizedTextString())
             }
