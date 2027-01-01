@@ -81,6 +81,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.draw.shadow
@@ -1267,8 +1268,22 @@ public final class List : View, Renderable {
             let leadingCount = Float(leadingButtons.size)
             let trailingCount = Float(trailingButtons.size)
 
+            /* Draw the buttons only in the strip the row has uncovered: they are laid out at their natural width from the
+               start of the swipe, and would show through a translucent row. */
+            let uncoveredClip = Modifier.drawWithContent {
+                let rowOffset = anchoredState.offset.toInt().toFloat()
+                let shift = layoutDirection == androidx.compose.ui.unit.LayoutDirection.Rtl ? -rowOffset : rowOffset
+                drawContext.canvas.save()
+                if shift < Float(0) {
+                    drawContext.canvas.clipRect(size.width + shift, Float(0), size.width, size.height)
+                } else {
+                    drawContext.canvas.clipRect(Float(0), Float(0), shift, size.height)
+                }
+                drawContent()
+                drawContext.canvas.restore()
+            }
             if leadingButtons.size > 0 && curOffset > Float(0) {
-                Box(modifier: Modifier.matchParentSize(), contentAlignment: androidx.compose.ui.Alignment.CenterStart) {
+                Box(modifier: Modifier.matchParentSize().then(uncoveredClip), contentAlignment: androidx.compose.ui.Alignment.CenterStart) {
                     if leadingUseStretch {
                         let rowWidthDp = with(density) { max(revealedLeadingPx, leadingNaturalPx).toDp() }
                         Row(modifier: Modifier.fillMaxHeight().width(rowWidthDp)) {
@@ -1311,7 +1326,7 @@ public final class List : View, Renderable {
                 }
             }
             if trailingButtons.size > 0 && curOffset < Float(0) {
-                Box(modifier: Modifier.matchParentSize(), contentAlignment: androidx.compose.ui.Alignment.CenterEnd) {
+                Box(modifier: Modifier.matchParentSize().then(uncoveredClip), contentAlignment: androidx.compose.ui.Alignment.CenterEnd) {
                     if trailingUseStretch {
                         let rowWidthDp = with(density) { max(revealedTrailingPx, trailingNaturalPx).toDp() }
                         Row(modifier: Modifier.fillMaxHeight().width(rowWidthDp)) {

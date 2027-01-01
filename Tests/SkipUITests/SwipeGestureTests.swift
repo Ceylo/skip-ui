@@ -9,7 +9,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasText
@@ -47,6 +49,21 @@ final class SwipeGestureTests: SkipUITestCase {
         composeRule.onNode(hasText("Pin").and(hasClickAction())).performClick()
         composeRule.onNodeWithText("Last action: Pinned row 1").assertExists()
         composeRule.onNodeWithText("Row 1").assertExists()
+    }
+
+    func testSwipeActionsShowOnlyWhereTheRowUncoversThem() throws {
+        composeRule.setContent { ClearRowSwipeActionsFixture().Compose() }
+        let list = composeRule.onNode(hasScrollToIndexAction())
+        let row = composeRule.onNodeWithTag("row")
+        dragAndHold(row, dxFraction: Float(-0.1), dyDp: Float(0), durationMillis: 500) {
+            composeRule.waitForIdle()
+            let pixels = list.captureToImage().toPixelMap()
+            let y = Int(row.fetchSemanticsNode().boundsInRoot.center.y - list.fetchSemanticsNode().boundsInRoot.top)
+            let uncovered = pixels[pixels.width - 2, y]
+            XCTAssertTrue(uncovered.red > Float(0.9) && uncovered.green < Float(0.1), "The uncovered edge should show the action but is \(uncovered)")
+            let covered = pixels[pixels.width - Int(points(Float(50))), y]
+            XCTAssertTrue(covered.green > Float(0.5), "The row should hide the rest of the action but shows \(covered)")
+        }
     }
 
     func testPagerFastShortSwipeAdvancesOnePage() throws {
@@ -189,6 +206,23 @@ struct SwipeActionsFixture: View {
                             }
                         }
                 }
+            }
+        }
+    }
+}
+
+struct ClearRowSwipeActionsFixture: View {
+    var body: some View {
+        List {
+            ForEach([0], id: \.self) { _ in
+                Text("Row")
+                    .frame(maxWidth: .infinity)
+                    .accessibilityIdentifier("row")
+                    .swipeActions {
+                        Button("Pin") { }
+                            .tint(Color(red: 1.0, green: 0.0, blue: 0.0))
+                    }
+                    .listRowBackground(Color.clear)
             }
         }
     }
