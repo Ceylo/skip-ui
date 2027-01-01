@@ -1543,8 +1543,10 @@ public final class List : View, Renderable {
             horizontalArrangement: Arrangement.Center,
             verticalAlignment: androidx.compose.ui.Alignment.CenterVertically) {
             let contentSwiftColor = Color(colorImpl: { contentColor })
+            let placement = EnvironmentValues.shared._placement
             EnvironmentValues.shared.setValues({
                 $0.set_foregroundStyle(contentSwiftColor)
+                $0.set_placement(placement.union(ViewPlacement.swipeAction))
                 return ComposeResult.ok
             }) {
                 /* Apply the font via the .font() View modifier which routes

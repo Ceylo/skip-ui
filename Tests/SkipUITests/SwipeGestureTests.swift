@@ -11,8 +11,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assertHeightIsEqualTo
+import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -21,6 +24,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
+import androidx.compose.ui.unit.dp
 
 /// Where drag and fling gestures settle: list row swipes, a paging `TabView` and sheet drags.
 ///
@@ -63,6 +67,17 @@ final class SwipeGestureTests: SkipUITestCase {
             XCTAssertTrue(uncovered.red > Float(0.9) && uncovered.green < Float(0.1), "The uncovered edge should show the action but is \(uncovered)")
             let covered = pixels[pixels.width - Int(points(Float(50))), y]
             XCTAssertTrue(covered.green > Float(0.5), "The row should hide the rest of the action but shows \(covered)")
+        }
+    }
+
+    func testSwipeActionSymbolsHaveMaterialIconSize() throws {
+        composeRule.setContent { SymbolSwipeActionsFixture().Compose() }
+        swipeAcrossRow(composeRule.onNode(hasScrollToIndexAction()), composeRule.onNodeWithText("Row"), fromFraction: Float(0.9), toFraction: Float(0.4), durationMillis: 400)
+        composeRule.waitForIdle()
+        for symbol in ["trash", "star.fill"] {
+            composeRule.onNode(hasContentDescription(symbol), useUnmergedTree: true)
+                .assertWidthIsEqualTo(24.dp)
+                .assertHeightIsEqualTo(24.dp)
         }
     }
 
@@ -206,6 +221,24 @@ struct SwipeActionsFixture: View {
                             }
                         }
                 }
+            }
+        }
+    }
+}
+
+struct SymbolSwipeActionsFixture: View {
+    var body: some View {
+        List {
+            ForEach([0], id: \.self) { _ in
+                Text("Row")
+                    .swipeActions {
+                        Button(role: .destructive) { } label: {
+                            Image(systemName: "trash")
+                        }
+                        Button { } label: {
+                            Label("Star", systemImage: "star.fill")
+                        }
+                    }
             }
         }
     }

@@ -626,7 +626,9 @@ public struct Image : View, Renderable, Equatable {
         default: // TODO: .tile
             let textStyle = EnvironmentValues.shared.font?.fontImpl() ?? LocalTextStyle.current
             var modifier: Modifier
-            if textStyle.fontSize.isSp {
+            if EnvironmentValues.shared._placement.contains(ViewPlacement.swipeAction) {
+                modifier = Modifier.size(24.dp * sizeRatio)
+            } else if textStyle.fontSize.isSp {
                 let textSizeDp = with(LocalDensity.current) {
                     textStyle.fontSize.toDp()
                 }
